@@ -1,23 +1,14 @@
 using System;
-using System.Globalization;
 
 namespace SimpleCalculator
 {
     internal class Program
     {
         // A small ring buffer that remembers the last few results of a session
-        // so the user can type "history" to see them again. Only the last
-        // HistorySize results are kept; older ones are overwritten. A plain
-        // array is used (no List<T>) to stay at the same beginner level as the
-        // rest of the program. (Issue #19)
-        // How many recent results the ring buffer keeps. Bumped from 3 to 10
-        // (issue #27) so a longer session doesn't drop results the user still
-        // wants to see; the buffer code works for any size, this constant was
-        // the only thing limiting it.
-        const int HistorySize = 10;
-        static readonly string[] history = new string[HistorySize];
-        static int historyCount = 0;   // How many results are stored (at most HistorySize).
-        static int historyNext = 0;    // Where the next result is written.
+        // so the user can type "history" to see them again. The buffer itself
+        // lives in CalculatorCore.cs so it can be unit-tested directly.
+        // (Issue #19, extracted in #21)
+        static readonly RecentResults recentResults = new RecentResults(CalculatorCore.HistorySize);
 
         // The last finite result, so the user can type "ans" in place of the
         // first number to reuse it in the next calculation — like the Ans key
@@ -26,32 +17,20 @@ namespace SimpleCalculator
         static double lastResult = 0;
         static bool haveLastResult = false;
 
-        // Remember a result string so ShowHistory can print it. Once the
-        // buffer is full the oldest entry is overwritten. (Issue #19)
-        static void RememberResult(string result)
-        {
-            history[historyNext] = result;
-            historyNext = (historyNext + 1) % HistorySize;
-            if (historyCount < HistorySize)
-            {
-                historyCount++;
-            }
-        }
-
         // Prints the remembered results, oldest first, for the "history"
         // command. (Issue #19)
         static void ShowHistory()
         {
-            if (historyCount == 0)
+            if (recentResults.Count == 0)
             {
                 Console.WriteLine("No results yet.");
                 return;
             }
             Console.WriteLine("Recent results (oldest first):");
-            int first = (historyNext - historyCount + HistorySize) % HistorySize;
-            for (int i = 0; i < historyCount; i++)
+            string[] entries = recentResults.Entries();
+            for (int i = 0; i < entries.Length; i++)
             {
-                Console.WriteLine(history[(first + i) % HistorySize]);
+                Console.WriteLine(entries[i]);
             }
         }
 
@@ -59,72 +38,16 @@ namespace SimpleCalculator
         // it the ring buffer keeps showing stale results for the whole
         // session — once a user has run a few unrelated calculations,
         // "history" is a mix they can only reset by restarting the program.
-        // Zeroing the count and the write pointer is enough for ShowHistory
-        // (it prints historyCount entries from historyNext), but the slots
-        // are blanked too so a future change to how the buffer is read can
-        // never resurface old values. (Issue #23)
+        // (Issue #23)
         static void ClearHistory()
         {
-            for (int i = 0; i < HistorySize; i++)
-            {
-                history[i] = "";
-            }
-            historyCount = 0;
-            historyNext = 0;
+            recentResults.Clear();
             // "clear" forgets the remembered results, so the reusable Ans
             // value goes with them (issue #26): the next "ans" must not
             // resurrect a result the user just cleared away.
             haveLastResult = false;
             lastResult = 0;
             Console.WriteLine("History cleared.");
-        }
-
-        // Parses a number the same way no matter which locale the program is
-        // running under. The default double.TryParse(input) follows the
-        // current culture, so under e.g. de_DE "5.5" is read as 55 (the dot is
-        // a thousands separator there) and "5,5" is read as 5.5. Forcing the
-        // invariant culture means the decimal point is always a dot, as
-        // documented in the README (issue #8).
-        static bool TryParseNumber(string input, out double number)
-        {
-            number = 0;
-            return double.TryParse(input, NumberStyles.Float | NumberStyles.AllowLeadingSign,
-                                   CultureInfo.InvariantCulture, out number);
-        }
-
-        // Prints the result of an operation — or a friendly message if the
-        // arithmetic produced a non-finite value. The input validation above
-        // rejects NaN/Infinity inputs, but a result can still be non-finite
-        // even from perfectly valid numbers, in two distinct ways:
-        //  - Infinity: the answer is too large for a double. 1e308 * 10,
-        //    1e308 + 1e308, 1e308 - -1e308 and 1e308 / 1e-308 all overflow
-        //    double.MaxValue (~1.8e308). Report "try smaller numbers".
-        //  - NaN: the answer is undefined, not too large. Only Math.Pow can
-        //    produce this from valid finite inputs — a fractional power of a
-        //    negative base, e.g. (-8) ^ 0.5. Telling the user their numbers
-        //    are too large here would be wrong, so it gets its own message.
-        //    (Issue #14, refined by #22)
-        static void PrintOperationResult(double numResult)
-        {
-            if (double.IsNaN(numResult))
-            {
-                Console.WriteLine("This power is not defined for the given numbers.");
-            }
-            else if (double.IsInfinity(numResult))
-            {
-                Console.WriteLine("Result overflowed - the answer is too large for this calculator. Try smaller numbers.");
-            }
-            else
-            {
-                Console.WriteLine(numResult.ToString(CultureInfo.InvariantCulture));
-                RememberResult(numResult.ToString(CultureInfo.InvariantCulture));
-                // Also remember the result so the user can reuse it with
-                // "ans" (issue #26). Only the finite branch does this: an
-                // overflow or undefined-power result never becomes the
-                // reusable value.
-                lastResult = numResult;
-                haveLastResult = true;
-            }
         }
 
         static void Main(string[] args)
@@ -155,7 +78,7 @@ namespace SimpleCalculator
                     }
                     num1 = lastResult;
                 }
-                else if (TryParseNumber(firstInput, out num1) == false || double.IsNaN(num1) || double.IsInfinity(num1))   // Converts the string into the double "num1". It also rejects "NaN", "Infinity" and "-Infinity", which TryParse would otherwise happily accept as numbers.
+                else if (CalculatorCore.TryParseNumber(firstInput, out num1) == false || double.IsNaN(num1) || double.IsInfinity(num1))   // Converts the string into the double "num1". It also rejects "NaN", "Infinity" and "-Infinity", which TryParse would otherwise happily accept as numbers.
                 {
                     Console.WriteLine("Invalid number. The possible inputs were real numbers, for example 5 or -3.5.");  // Tells the user the number is not a real number.
                     continue;                                               // Skip to the next calculation rather than ending the whole session.
@@ -169,7 +92,7 @@ namespace SimpleCalculator
                     break;
                 }
                 double num2;
-                if (TryParseNumber(secondInput, out num2) == false || double.IsNaN(num2) || double.IsInfinity(num2))   // Same process, but with the second number.
+                if (CalculatorCore.TryParseNumber(secondInput, out num2) == false || double.IsNaN(num2) || double.IsInfinity(num2))   // Same process, but with the second number.
                 {
                     Console.WriteLine("Invalid number. The possible inputs were real numbers, for example 5 or -3.5.");
                     continue;
@@ -210,72 +133,34 @@ namespace SimpleCalculator
                     continue;                                                          // Loop back and ask for the next calculation.
                 }
 
-                // switch statement
-
-                switch (op)
+                // Delegate the arithmetic and operator validation to
+                // CalculatorCore so the same logic is covered by unit tests.
+                // (Issue #21)
+                double numResult;
+                string errorMessage;
+                ResultKind kind;
+                if (CalculatorCore.Evaluate(num1, num2, op, out numResult, out errorMessage, out kind) == false)
                 {
-                    case "+":
+                    Console.WriteLine(errorMessage);
+                }
+                else
+                {
+                    // Classify the computed double and print either the
+                    // invariant-formatted number or a friendly message for
+                    // undefined powers (NaN) and overflows (Infinity).
+                    // (Issue #14, refined by #22)
+                    kind = CalculatorCore.Classify(numResult);
+                    string formattedResult = CalculatorCore.FormatResultLine(numResult);
+                    Console.WriteLine(formattedResult);
+                    if (kind == ResultKind.Finite)
                     {
-                        double numResult = num1 + num2;                                     // A double is useful for storing decimals.
-                        PrintOperationResult(numResult);
-                        break;
-                    }
-                    case "-":
-                    {
-                        double numResult = num1 - num2;
-                        PrintOperationResult(numResult);
-                        break;
-                    }
-                    case "/":
-                    {
-                        if (num2 == 0)                                                     // Guards against division by zero, which would otherwise print "Infinity".
-                        {
-                            Console.WriteLine("Cannot divide by zero.");                   // Tells the user the operation is invalid, in the same style as the other error messages.
-                        }
-                        else
-                        {
-                            double numResult = num1 / num2;                                // A tiny divisor (1 / 1e-308) can still overflow, so route through the same guard.
-                            PrintOperationResult(numResult);
-                        }
-                        break;
-                    }
-                    case "*":
-                    {
-                        double numResult = num1 * num2;
-                        PrintOperationResult(numResult);
-                        break;
-                    }
-                    case "^":
-                    {
-                        // C#'s '^' operator is bitwise XOR and is not defined for
-                        // doubles, so exponentiation uses Math.Pow instead. The
-                        // result can overflow (1e308 ^ 2 exceeds double.MaxValue),
-                        // so it is routed through the same guard as the other
-                        // operations. (Issue #17)
-                        double numResult = Math.Pow(num1, num2);
-                        PrintOperationResult(numResult);
-                        break;
-                    }
-                    case "%":
-                    {
-                        // The double '%' operator returns NaN when the second
-                        // operand is zero, so it is guarded the same way division
-                        // is. (Issue #17)
-                        if (num2 == 0)
-                        {
-                            Console.WriteLine("Cannot take the modulo of zero.");
-                        }
-                        else
-                        {
-                            double numResult = num1 % num2;
-                            PrintOperationResult(numResult);
-                        }
-                        break;
-                    }
-                    default:                                                                // Executes if the operator is none of "+", "-", "/", "*", "^", or "%".
-                    {
-                        Console.WriteLine("Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).");
-                        break;
+                        recentResults.Add(formattedResult);
+                        // Also remember the result so the user can reuse it with
+                        // "ans" (issue #26). Only the finite branch does this: an
+                        // overflow or undefined-power result never becomes the
+                        // reusable value.
+                        lastResult = numResult;
+                        haveLastResult = true;
                     }
                 }
             }
