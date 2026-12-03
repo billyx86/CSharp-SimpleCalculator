@@ -15,13 +15,14 @@ under **Mono**. On Windows you can also open the `.sln` in Visual Studio.
 
 - Linux/Mac: [Mono](https://www.mono-project.com/) (provides `mcs` and `mono`)
 - Windows: .NET Framework 4.7.2 (or Visual Studio)
+- Tests: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (for the xUnit test project in `SimpleCalc.Tests/`)
 
 ## Building
 
 With Mono, from the repository root:
 
 ```sh
-mcs -warn:4 -out:SimpleCalc/bin/Calc.exe SimpleCalc/Program.cs
+mcs -warn:4 -out:SimpleCalc/bin/Calc.exe SimpleCalc/Program.cs SimpleCalc/CalculatorCore.cs
 ```
 
 (As with `mcs`, create the output directory first if it does not already exist —
@@ -200,6 +201,16 @@ A few edge cases:
   `ans`, so `ans` after `1e308 * 10` still says there is nothing to reuse.
 - **`clear` forgets it too** — clearing the history also resets `ans`, since
   clearing the remembered results means forgetting them for reuse as well.
+
+## Running the tests
+
+Unit tests for the calculator's pure logic live in `SimpleCalc.Tests/` as a
+**.NET 8** xUnit project, and run in CI before the Mono smoke tests. From the
+repository root:
+
+```sh
+dotnet test SimpleCalc.Tests/SimpleCalc.Tests.csproj
+```
 
 ## Tests
 
