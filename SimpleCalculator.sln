@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.4.33213.308
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SimpleCalculator", "SimpleCalc\SimpleCalculator.csproj", "{F9F16B59-23CC-4695-99F3-92834C1F6AB6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SimpleCalculator", "SimpleCalc\SimpleCalculator.csproj", "{F9F16B59-23CC-4695-99F3-92834C1F6AB6}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SimpleCalc.Tests", "SimpleCalc.Tests\SimpleCalc.Tests.csproj", "{828B93C5-31AD-4AEC-8371-D45CF10A7DB1}"
 EndProject
