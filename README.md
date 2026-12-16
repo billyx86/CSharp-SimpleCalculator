@@ -10,28 +10,30 @@ and why.
 
 ## Requirements
 
-The project targets **.NET Framework 4.7.2**, but on Linux/Mac it builds and runs
-under **Mono**. On Windows you can also open the `.sln` in Visual Studio.
+Both the calculator (`SimpleCalc/`) and its unit tests (`SimpleCalc.Tests/`)
+target **.NET 8.0**, so the full solution builds and runs cross-platform on
+Linux, macOS, and Windows.
 
-- Linux/Mac: [Mono](https://www.mono-project.com/) (provides `mcs` and `mono`)
-- Windows: .NET Framework 4.7.2 (or Visual Studio)
-- Tests: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (for the xUnit test project in `SimpleCalc.Tests/`)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (provides `dotnet`)
 
 ## Building
 
-With Mono, from the repository root:
+From the repository root:
 
 ```sh
-mcs -warn:4 -out:SimpleCalc/bin/Calc.exe SimpleCalc/Program.cs SimpleCalc/CalculatorCore.cs
+dotnet build SimpleCalculator.sln
 ```
-
-(As with `mcs`, create the output directory first if it does not already exist —
-the CI workflow does `mkdir -p SimpleCalc/bin` before compiling.)
 
 ## Running
 
 ```sh
-mono SimpleCalc/bin/Calc.exe
+dotnet run --project SimpleCalc/SimpleCalculator.csproj
+```
+
+Or run the compiled assembly directly after building:
+
+```sh
+dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll
 ```
 
 Example session:
@@ -205,7 +207,7 @@ A few edge cases:
 ## Running the tests
 
 Unit tests for the calculator's pure logic live in `SimpleCalc.Tests/` as a
-**.NET 8** xUnit project, and run in CI before the Mono smoke tests. From the
+**.NET 8** xUnit project, and run in CI before the CLI smoke tests. From the
 repository root:
 
 ```sh
@@ -214,17 +216,18 @@ dotnet test SimpleCalc.Tests/SimpleCalc.Tests.csproj
 
 ## Tests
 
-The [CI workflow](.github/workflows/ci.yml) compiles the program with `mcs -warn:4`
-and runs a set of smoke tests (a normal calculation, division by zero, a multi-calc
-session, `NaN`/`Infinity` rejection, a clean end-of-file exit, locale-independent
-number parsing/printing under `de_DE`, forgiving operator input, power (`^`),
-modulo (`%`) including modulo-by-zero, the `history` command, the `clear`
-command, overflow results being reported rather than printed as `Infinity`, and
-undefined powers (`(-8) ^ 0.5`) getting their own not-defined message) using
-`mono`. It also checks that the invalid-input hint lists the `history`,
-`clear` and `ans` commands (#25), and that `ans` reuses the last finite result
-while staying out of the way when there is nothing to reuse, after a
-non-finite result, and after `clear` (#26).
+The [CI workflow](.github/workflows/ci.yml) builds the solution with
+`dotnet build SimpleCalculator.sln`, runs the xUnit suite, and runs a set of
+smoke tests (a normal calculation, division by zero, a multi-calc session,
+`NaN`/`Infinity` rejection, a clean end-of-file exit, locale-independent number
+parsing/printing under `de_DE`, forgiving operator input, power (`^`), modulo
+(`%`) including modulo-by-zero, the `history` command, the `clear` command,
+overflow results being reported rather than printed as `Infinity`, and undefined
+powers (`(-8) ^ 0.5`) getting their own not-defined message) using
+`dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll`. It also checks that the
+invalid-input hint lists the `history`, `clear` and `ans` commands (#25), and
+that `ans` reuses the last finite result while staying out of the way when there
+is nothing to reuse, after a non-finite result, and after `clear` (#26).
 
 ## License
 
