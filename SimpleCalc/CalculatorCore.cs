@@ -33,6 +33,84 @@ namespace SimpleCalculator
         internal const string InvalidInputHint = "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).";
 
         /// <summary>
+        /// Parses a history buffer size from a string. Only strictly positive
+        /// integers (1, 2, 3, ...) are valid; zero, negative numbers, decimals,
+        /// non-numeric text, and blank strings are rejected. (Issue #32)
+        /// </summary>
+        internal static bool TryParseHistorySize(string input, out int size)
+        {
+            size = 0;
+            int parsed;
+            if (int.TryParse(input, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed) == false || parsed <= 0)
+            {
+                return false;
+            }
+            size = parsed;
+            return true;
+        }
+
+        /// <summary>
+        /// Scans command-line arguments for an optional --history &lt;n&gt; or
+        /// --history=&lt;n&gt; option. When no --history flag is present, returns
+        /// true with <paramref name="hasHistoryFlag"/> set to false and
+        /// <paramref name="size"/> set to <see cref="HistorySize"/>. When the
+        /// flag is present with a missing or invalid value, returns false so
+        /// the caller can re-prompt. (Issue #32)
+        /// </summary>
+        internal static bool TryParseHistoryArg(string[] args, out bool hasHistoryFlag, out int size)
+        {
+            hasHistoryFlag = false;
+            size = HistorySize;
+
+            if (args == null || args.Length == 0)
+            {
+                return true;
+            }
+
+            const string prefix = "--history=";
+            for (int i = 0; i < args.Length; i++)
+            {
+                string arg = args[i];
+                if (arg == null)
+                {
+                    continue;
+                }
+
+                if (string.Equals(arg, "--history", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasHistoryFlag = true;
+                    if (i + 1 >= args.Length)
+                    {
+                        size = 0;
+                        return false;
+                    }
+                    int parsed;
+                    if (TryParseHistorySize(args[i + 1], out parsed) == false)
+                    {
+                        size = 0;
+                        return false;
+                    }
+                    size = parsed;
+                    i++;
+                }
+                else if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    hasHistoryFlag = true;
+                    string value = arg.Substring(prefix.Length);
+                    int parsed;
+                    if (TryParseHistorySize(value, out parsed) == false)
+                    {
+                        size = 0;
+                        return false;
+                    }
+                    size = parsed;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Parses a number the same way no matter which locale the program is
         /// running under. The default double.TryParse(input) follows the
         /// current culture, so under e.g. de_DE "5.5" is read as 55 (the dot is
