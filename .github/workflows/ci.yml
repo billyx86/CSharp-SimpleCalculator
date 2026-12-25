@@ -174,11 +174,11 @@ jobs:
       - name: "Smoke test (invalid-input hint lists all commands, #25)"
         run: |
           # A deliberately misspelled command must get the full hint, which now
-          # names the history, clear and ans commands as well as the operators.
+          # names the history, clear, ans and help commands as well as the operators.
           # (grep -F: the message contains regex metacharacters like the '*' in
           # "Multiply (*)", so a fixed-string match is required.)
           OUT=$(printf '1\n2\nhistroy\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll)
-          echo "$OUT" | grep -Fq 'Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).'
+          echo "$OUT" | grep -Fq 'Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), Help (help), or Exit (exit).'
       - name: "Smoke test (ans reuses the last result, #26)"
         run: |
           # 1 + 2 = 3, then "ans" as the first number reuses the 3: ans * 10 = 30.

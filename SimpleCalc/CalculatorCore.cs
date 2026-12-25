@@ -29,8 +29,68 @@ namespace SimpleCalculator
         internal const int HistorySize = 10;
 
         // Exact hint shown when the user enters an unrecognized operator or
-        // command, listing every valid operator and keyword. (Issue #25)
-        internal const string InvalidInputHint = "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).";
+        // command, listing every valid operator and keyword. (Issue #25, #33)
+        internal const string InvalidInputHint = "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), Help (help), or Exit (exit).";
+
+        /// <summary>
+        /// Returns true if any command-line argument requests help via
+        /// --help or -h (case-insensitive). (Issue #33)
+        /// </summary>
+        internal static bool HasHelpFlag(string[] args)
+        {
+            if (args == null || args.Length == 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < args.Length; i++)
+            {
+                string arg = args[i];
+                if (string.Equals(arg, "--help", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(arg, "-h", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Returns the shared usage and help text printed by both the
+        /// --help / -h command-line flags and the in-session "help" keyword.
+        /// Keeping it in one helper ensures both entry points stay in sync.
+        /// (Issue #33)
+        /// </summary>
+        internal static string GetHelpText()
+        {
+            return string.Join(Environment.NewLine, new string[]
+            {
+                "CSharp-SimpleCalculator - Help",
+                "",
+                "How a calculation works:",
+                "  1. Enter your first number (or type 'ans' to reuse the last result, or 'help').",
+                "  2. Enter your second number.",
+                "  3. Enter an operator symbol or an in-session command.",
+                "",
+                "Operators:",
+                "  +         Add",
+                "  -         Subtract",
+                "  *         Multiply",
+                "  /         Divide",
+                "  ^         Power",
+                "  %         Modulo",
+                "",
+                "In-session commands:",
+                "  history   Show recent calculation results (oldest first)",
+                "  clear     Clear remembered results and reset 'ans'",
+                "  ans       Reuse the last finite result as the first number",
+                "  help      Show this help message",
+                "  exit      End the session",
+                "",
+                "Command-line options:",
+                "  --history <n>, --history=<n>   Number of recent results to keep (positive integer, default " + HistorySize + ")",
+                "  --help, -h                     Show this help message and exit"
+            });
+        }
 
         /// <summary>
         /// Parses a history buffer size from a string. Only strictly positive

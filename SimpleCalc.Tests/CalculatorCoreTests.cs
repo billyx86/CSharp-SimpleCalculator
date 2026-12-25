@@ -229,7 +229,7 @@ namespace SimpleCalc.Tests
         public void InvalidInputHint_MatchesExactExpectedText()
         {
             Assert.Equal(
-                "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).",
+                "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), Help (help), or Exit (exit).",
                 CalculatorCore.InvalidInputHint);
         }
 
