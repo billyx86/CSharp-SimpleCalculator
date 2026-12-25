@@ -260,3 +260,15 @@ jobs:
               exit 1
             fi
           done
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build solution
+        run: dotnet build SimpleCalculator.sln
+      - name: Run unit tests
+        run: dotnet test SimpleCalc.Tests/SimpleCalc.Tests.csproj
