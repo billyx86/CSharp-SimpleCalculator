@@ -4,12 +4,6 @@ namespace SimpleCalculator
 {
     internal class Program
     {
-        // A small ring buffer that remembers the last few results of a session
-        // so the user can type "history" to see them again. The buffer itself
-        // lives in CalculatorCore.cs so it can be unit-tested directly.
-        // (Issue #19, extracted in #21)
-        static readonly RecentResults recentResults = new RecentResults(CalculatorCore.HistorySize);
-
         // The last finite result, so the user can type "ans" in place of the
         // first number to reuse it in the next calculation — like the Ans key
         // on a real calculator (issue #26). Reset by "clear", since clearing
@@ -19,7 +13,7 @@ namespace SimpleCalculator
 
         // Prints the remembered results, oldest first, for the "history"
         // command. (Issue #19)
-        static void ShowHistory()
+        static void ShowHistory(RecentResults recentResults)
         {
             if (recentResults.Count == 0)
             {
@@ -39,7 +33,7 @@ namespace SimpleCalculator
         // session — once a user has run a few unrelated calculations,
         // "history" is a mix they can only reset by restarting the program.
         // (Issue #23)
-        static void ClearHistory()
+        static void ClearHistory(RecentResults recentResults)
         {
             recentResults.Clear();
             // "clear" forgets the remembered results, so the reusable Ans
@@ -50,8 +44,55 @@ namespace SimpleCalculator
             Console.WriteLine("History cleared.");
         }
 
+        // Prints the shared help block for both --help / -h and the
+        // in-session "help" command. (Issue #33)
+        static void ShowHelp()
+        {
+            Console.WriteLine(CalculatorCore.GetHelpText());
+        }
+
         static void Main(string[] args)
         {
+            // If --help or -h is passed anywhere on the command line, print the
+            // shared help block and exit without starting a session. (Issue #33)
+            if (CalculatorCore.HasHelpFlag(args))
+            {
+                ShowHelp();
+                return;
+            }
+            // Parse an optional --history <n> / --history=<n> CLI flag before
+            // creating the history ring buffer so the chosen size is honored
+            // from the start. On a missing or invalid value, show the usage
+            // hint and re-prompt until a positive integer is given, falling
+            // back to the default size if stdin ends (EOF). (Issue #32)
+            bool hasHistoryFlag;
+            int historySize;
+            if (CalculatorCore.TryParseHistoryArg(args, out hasHistoryFlag, out historySize) == false)
+            {
+                Console.WriteLine("Invalid history size. Usage: --history <n> where n is a positive integer.");
+                while (true)
+                {
+                    Console.WriteLine("Enter a positive integer for the history size: ");
+                    string sizeInput = Console.ReadLine();
+                    if (sizeInput == null)
+                    {
+                        historySize = CalculatorCore.HistorySize;
+                        Console.WriteLine("No more input - falling back to default history size of " + CalculatorCore.HistorySize + ".");
+                        break;
+                    }
+                    if (CalculatorCore.TryParseHistorySize(sizeInput.Trim(), out historySize))
+                    {
+                        break;
+                    }
+                    Console.WriteLine("Invalid history size. Usage: --history <n> where n is a positive integer.");
+                }
+            }
+
+            // A small ring buffer that remembers the last few results of a session
+            // so the user can type "history" to see them again. The buffer itself
+            // lives in CalculatorCore.cs so it can be unit-tested directly.
+            // (Issue #19, extracted in #21, configurable via --history in #32)
+            RecentResults recentResults = new RecentResults(historySize);
             // Loop so the user can do as many calculations as they like in one session.
             // The loop keeps going until the user types "exit" as the operator, or until
             // there is no more input to read (for example, when the program is run from a
@@ -66,7 +107,14 @@ namespace SimpleCalculator
                     break;
                 }
                 double num1;
-                if (string.Equals(firstInput.Trim(), "ans", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(firstInput.Trim(), "help", StringComparison.OrdinalIgnoreCase))
+                {
+                    // "help" prints the same help block as --help and continues
+                    // the session. (Issue #33)
+                    ShowHelp();
+                    continue;
+                }
+                else if (string.Equals(firstInput.Trim(), "ans", StringComparison.OrdinalIgnoreCase))
                 {
                     // "ans" reuses the last finite result as the first number, like
                     // the Ans key on a real calculator (issue #26). It is matched
@@ -120,7 +168,7 @@ namespace SimpleCalculator
                 // session. Like exit it is matched case-insensitively. (Issue #19)
                 if (string.Equals(op, "history", StringComparison.OrdinalIgnoreCase))
                 {
-                    ShowHistory();
+                    ShowHistory(recentResults);
                     continue;                                                          // Loop back and ask for the next calculation.
                 }
 
@@ -129,7 +177,16 @@ namespace SimpleCalculator
                 // case-insensitively. (Issue #23)
                 if (string.Equals(op, "clear", StringComparison.OrdinalIgnoreCase))
                 {
-                    ClearHistory();
+                    ClearHistory(recentResults);
+                    continue;                                                          // Loop back and ask for the next calculation.
+                }
+
+                // "help" prints the same help block as --help and continues
+                // the session. Like history and clear it is matched
+                // case-insensitively. (Issue #33)
+                if (string.Equals(op, "help", StringComparison.OrdinalIgnoreCase))
+                {
+                    ShowHelp();
                     continue;                                                          // Loop back and ask for the next calculation.
                 }
 

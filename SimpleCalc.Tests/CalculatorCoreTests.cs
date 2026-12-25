@@ -229,8 +229,137 @@ namespace SimpleCalc.Tests
         public void InvalidInputHint_MatchesExactExpectedText()
         {
             Assert.Equal(
-                "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), or Exit (exit).",
+                "Invalid input. The possible inputs were: Add (+), Subtract (-), Multiply (*), Divide (/), Power (^), Modulo (%), History (history), Clear (clear), Ans (ans), Help (help), or Exit (exit).",
                 CalculatorCore.InvalidInputHint);
+        }
+
+        [Theory]
+        [InlineData("5", 5)]
+        [InlineData("1", 1)]
+        [InlineData(" 5 ", 5)]
+        public void TryParseHistorySize_PositiveInteger_ReturnsTrueAndSize(string input, int expected)
+        {
+            int size;
+            bool parsed = CalculatorCore.TryParseHistorySize(input, out size);
+
+            Assert.True(parsed);
+            Assert.Equal(expected, size);
+        }
+
+        [Theory]
+        [InlineData("abc")]
+        [InlineData("0")]
+        [InlineData("-5")]
+        [InlineData("5.5")]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData(null)]
+        public void TryParseHistorySize_InvalidInput_ReturnsFalse(string input)
+        {
+            int size;
+            bool parsed = CalculatorCore.TryParseHistorySize(input, out size);
+
+            Assert.False(parsed);
+            Assert.Equal(0, size);
+        }
+
+        [Fact]
+        public void TryParseHistoryArg_NoArgs_ReturnsDefaultHistorySize()
+        {
+            bool hasFlag;
+            int size;
+            bool ok = CalculatorCore.TryParseHistoryArg(new string[0], out hasFlag, out size);
+
+            Assert.True(ok);
+            Assert.False(hasFlag);
+            Assert.Equal(CalculatorCore.HistorySize, size);
+        }
+
+        [Fact]
+        public void TryParseHistoryArg_SeparateValue_ReturnsParsedSize()
+        {
+            bool hasFlag;
+            int size;
+            bool ok = CalculatorCore.TryParseHistoryArg(new[] { "--history", "5" }, out hasFlag, out size);
+
+            Assert.True(ok);
+            Assert.True(hasFlag);
+            Assert.Equal(5, size);
+        }
+
+        [Fact]
+        public void TryParseHistoryArg_EqualsForm_ReturnsParsedSize()
+        {
+            bool hasFlag;
+            int size;
+            bool ok = CalculatorCore.TryParseHistoryArg(new[] { "--history=5" }, out hasFlag, out size);
+
+            Assert.True(ok);
+            Assert.True(hasFlag);
+            Assert.Equal(5, size);
+        }
+
+        [Theory]
+        [InlineData(new object[] { new string[] { "--history" } })]
+        [InlineData(new object[] { new string[] { "--history=" } })]
+        [InlineData(new object[] { new string[] { "--history", "0" } })]
+        [InlineData(new object[] { new string[] { "--history=0" } })]
+        [InlineData(new object[] { new string[] { "--history", "-3" } })]
+        [InlineData(new object[] { new string[] { "--history=-3" } })]
+        [InlineData(new object[] { new string[] { "--history", "abc" } })]
+        [InlineData(new object[] { new string[] { "--history=abc" } })]
+        public void TryParseHistoryArg_InvalidOrMissingValue_ReturnsFalse(string[] args)
+        {
+            bool hasFlag;
+            int size;
+            bool ok = CalculatorCore.TryParseHistoryArg(args, out hasFlag, out size);
+
+            Assert.False(ok);
+            Assert.True(hasFlag);
+            Assert.Equal(0, size);
+        }
+
+        [Theory]
+        [InlineData(new object[] { new string[] { "--help" } })]
+        [InlineData(new object[] { new string[] { "-h" } })]
+        [InlineData(new object[] { new string[] { "--HELP" } })]
+        [InlineData(new object[] { new string[] { "-H" } })]
+        [InlineData(new object[] { new string[] { "--history", "5", "--help" } })]
+        public void HasHelpFlag_HelpFlagPresent_ReturnsTrue(string[] args)
+        {
+            Assert.True(CalculatorCore.HasHelpFlag(args));
+        }
+
+        [Theory]
+        [InlineData(new object[] { new string[0] })]
+        [InlineData(new object[] { new string[] { "--history", "5" } })]
+        [InlineData(new object[] { new string[] { "--history=5" } })]
+        [InlineData(new object[] { new string[] { "help" } })]
+        public void HasHelpFlag_NoHelpFlag_ReturnsFalse(string[] args)
+        {
+            Assert.False(CalculatorCore.HasHelpFlag(args));
+        }
+
+        [Fact]
+        public void GetHelpText_ContainsPromptsOperatorsCommandsAndOptions()
+        {
+            string help = CalculatorCore.GetHelpText();
+
+            Assert.Contains("first number", help);
+            Assert.Contains("second number", help);
+            Assert.Contains("+", help);
+            Assert.Contains("-", help);
+            Assert.Contains("*", help);
+            Assert.Contains("/", help);
+            Assert.Contains("^", help);
+            Assert.Contains("%", help);
+            Assert.Contains("history", help);
+            Assert.Contains("clear", help);
+            Assert.Contains("ans", help);
+            Assert.Contains("help", help);
+            Assert.Contains("exit", help);
+            Assert.Contains("--history <n>", help);
+            Assert.Contains(CalculatorCore.HistorySize.ToString(), help);
         }
     }
 }

@@ -55,6 +55,13 @@ exit
 Goodbye.
 ```
 
+## Command-line options
+
+| Option | Meaning |
+|--------|---------|
+| `--history <n>`, `--history=<n>` | Number of recent results to keep for `history` (positive integer; default `10`). On a missing or invalid value, the calculator prints a usage hint and re-prompts until a valid positive integer is entered (falling back to `10` if stdin reaches EOF). |
+| `--help`, `-h` | Print the help block (prompts, operators, in-session commands, and CLI options) and exit without starting a session. |
+
 ## Input
 
 Two numbers (whole or decimal), then an operator. The accepted operators are:
@@ -68,9 +75,10 @@ Two numbers (whole or decimal), then an operator. The accepted operators are:
 | `^`    | Power       |
 | `%`    | Modulo      |
 | `exit` | End the session |
-| `history` | Show the results of the last 10 calculations |
+| `history` | Show the results of the last 10 calculations (or the `--history` size) |
 | `clear` | Forget all remembered results (including `ans`) |
 | `ans`   | Use as a first number to reuse the last result |
+| `help`  | Show usage, operators, commands, and CLI options |
 
 Notes on edge cases:
 
@@ -214,6 +222,9 @@ repository root:
 dotnet test SimpleCalc.Tests/SimpleCalc.Tests.csproj
 ```
 
+CI runs the full smoke suite and unit tests on Linux, and runs build and unit
+tests on Windows.
+
 ## Tests
 
 The [CI workflow](.github/workflows/ci.yml) builds the solution with
@@ -222,12 +233,14 @@ smoke tests (a normal calculation, division by zero, a multi-calc session,
 `NaN`/`Infinity` rejection, a clean end-of-file exit, locale-independent number
 parsing/printing under `de_DE`, forgiving operator input, power (`^`), modulo
 (`%`) including modulo-by-zero, the `history` command, the `clear` command,
-overflow results being reported rather than printed as `Infinity`, and undefined
-powers (`(-8) ^ 0.5`) getting their own not-defined message) using
+overflow results being reported rather than printed as `Infinity`, undefined
+powers (`(-8) ^ 0.5`) getting their own not-defined message, the `--history`
+flag, and `--help` / in-session `help`) using
 `dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll`. It also checks that the
-invalid-input hint lists the `history`, `clear` and `ans` commands (#25), and
-that `ans` reuses the last finite result while staying out of the way when there
-is nothing to reuse, after a non-finite result, and after `clear` (#26).
+invalid-input hint lists the `history`, `clear`, `ans` and `help` commands
+(#25, #33), and that `ans` reuses the last finite result while staying out of
+the way when there is nothing to reuse, after a non-finite result, and after
+`clear` (#26).
 
 ## License
 
