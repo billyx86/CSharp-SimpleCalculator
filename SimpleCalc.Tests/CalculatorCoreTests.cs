@@ -318,5 +318,48 @@ namespace SimpleCalc.Tests
             Assert.True(hasFlag);
             Assert.Equal(0, size);
         }
+
+        [Theory]
+        [InlineData(new object[] { new string[] { "--help" } })]
+        [InlineData(new object[] { new string[] { "-h" } })]
+        [InlineData(new object[] { new string[] { "--HELP" } })]
+        [InlineData(new object[] { new string[] { "-H" } })]
+        [InlineData(new object[] { new string[] { "--history", "5", "--help" } })]
+        public void HasHelpFlag_HelpFlagPresent_ReturnsTrue(string[] args)
+        {
+            Assert.True(CalculatorCore.HasHelpFlag(args));
+        }
+
+        [Theory]
+        [InlineData(new object[] { new string[0] })]
+        [InlineData(new object[] { new string[] { "--history", "5" } })]
+        [InlineData(new object[] { new string[] { "--history=5" } })]
+        [InlineData(new object[] { new string[] { "help" } })]
+        public void HasHelpFlag_NoHelpFlag_ReturnsFalse(string[] args)
+        {
+            Assert.False(CalculatorCore.HasHelpFlag(args));
+        }
+
+        [Fact]
+        public void GetHelpText_ContainsPromptsOperatorsCommandsAndOptions()
+        {
+            string help = CalculatorCore.GetHelpText();
+
+            Assert.Contains("first number", help);
+            Assert.Contains("second number", help);
+            Assert.Contains("+", help);
+            Assert.Contains("-", help);
+            Assert.Contains("*", help);
+            Assert.Contains("/", help);
+            Assert.Contains("^", help);
+            Assert.Contains("%", help);
+            Assert.Contains("history", help);
+            Assert.Contains("clear", help);
+            Assert.Contains("ans", help);
+            Assert.Contains("help", help);
+            Assert.Contains("exit", help);
+            Assert.Contains("--history <n>", help);
+            Assert.Contains(CalculatorCore.HistorySize.ToString(), help);
+        }
     }
 }

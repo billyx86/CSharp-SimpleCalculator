@@ -202,6 +202,52 @@ jobs:
           OUT=$(printf '1\n2\n+\n1\n1\nclear\nans\n5\n+\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll)
           echo "$OUT" | grep -q 'History cleared.'
           echo "$OUT" | grep -q 'No result to reuse yet'
+      - name: "Smoke test (--history CLI flag, #32)"
+        run: |
+          # --history 3 keeps only the last 3 results (7, 11, 15) and drops 3.
+          OUT=$(printf '1\n2\n+\n3\n4\n+\n5\n6\n+\n7\n8\n+\n1\n1\nhistory\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll --history 3)
+          HIST=$(echo "$OUT" | sed -n '/Recent results/,/Enter your first number/p' | sed '1d;$d' | sed '/^$/d')
+          echo "$HIST" | grep -q '^7$'
+          echo "$HIST" | grep -q '^11$'
+          echo "$HIST" | grep -q '^15$'
+          ! echo "$HIST" | grep -q '^3$'
+          # --history=2 equals form works the same way.
+          OUT=$(printf '1\n2\n+\n3\n4\n+\n5\n6\n+\n1\n1\nhistory\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll --history=2)
+          HIST=$(echo "$OUT" | sed -n '/Recent results/,/Enter your first number/p' | sed '1d;$d' | sed '/^$/d')
+          echo "$HIST" | grep -q '^7$'
+          echo "$HIST" | grep -q '^11$'
+          ! echo "$HIST" | grep -q '^3$'
+          # Missing value re-prompts with usage hint, accepts 5, and exits cleanly.
+          OUT=$(printf '5\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll --history)
+          echo "$OUT" | grep -Fq -- '--history <n> where n is a positive integer'
+          echo "$OUT" | grep -q 'Goodbye.'
+          # Invalid value with EOF falls back to default 10 cleanly.
+          OUT=$(dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll --history 0 </dev/null)
+          echo "$OUT" | grep -Fq -- '--history <n> where n is a positive integer'
+          echo "$OUT" | grep -q 'default history size of 10'
+          echo "$OUT" | grep -q 'Goodbye.'
+      - name: "Smoke test (--help flag and in-session help command, #33)"
+        run: |
+          # --help prints the help block and exits 0 without starting a session.
+          OUT=$(dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll --help)
+          echo "$OUT" | grep -Fq -- '--history <n>'
+          echo "$OUT" | grep -q 'history'
+          echo "$OUT" | grep -q 'help'
+          ! echo "$OUT" | grep -q 'Enter your first number'
+          # -h produces the same help block.
+          OUT_H=$(dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll -h)
+          [ "$OUT" = "$OUT_H" ]
+          # In-session help at first prompt prints help, continues, exits with Goodbye.
+          OUT_S=$(printf 'help\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll)
+          echo "$OUT_S" | grep -Fq -- '--history <n>'
+          echo "$OUT_S" | grep -q 'Goodbye.'
+          # In-session HELP at operator prompt prints help and continues.
+          OUT_OP=$(printf '1\n2\nHELP\n1\n1\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll)
+          echo "$OUT_OP" | grep -Fq -- '--history <n>'
+          echo "$OUT_OP" | grep -q 'Goodbye.'
+          # Help block is NOT printed automatically at session start.
+          OUT_START=$(printf '1\n2\n+\n1\n1\nexit\n' | dotnet SimpleCalc/bin/Debug/net8.0/SimpleCalc.dll)
+          ! echo "$OUT_START" | grep -q 'Command-line options:'
       - name: "Guard (Program.cs stays minimal: no dead using directives, #13)"
         run: |
           # The exercise code is meant to teach C# basics with only the
