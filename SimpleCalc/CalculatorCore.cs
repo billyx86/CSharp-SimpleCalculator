@@ -22,11 +22,9 @@ namespace SimpleCalculator
     /// </summary>
     internal static class CalculatorCore
     {
-        // How many recent results the ring buffer keeps. Bumped from 3 to 10
-        // (issue #27) so a longer session doesn't drop results the user still
-        // wants to see; the buffer code works for any size, this constant was
-        // the only thing limiting it.
+        // Keep ten results by default and bound the user-selected size. (Issues #27, #36)
         internal const int HistorySize = 10;
+        internal const int MaxHistorySize = 1000;
 
         // Exact hint shown when the user enters an unrecognized operator or
         // command, listing every valid operator and keyword. (Issue #25, #33)
@@ -87,7 +85,7 @@ namespace SimpleCalculator
                 "  exit      End the session",
                 "",
                 "Command-line options:",
-                "  --history <n>, --history=<n>   Number of recent results to keep (positive integer, default " + HistorySize + ")",
+                "  --history <n>, --history=<n>   Number of recent results to keep (positive integer, default " + HistorySize + ", maximum " + MaxHistorySize + ")",
                 "  --help, -h                     Show this help message and exit"
             });
         }
@@ -107,6 +105,22 @@ namespace SimpleCalculator
             }
             size = parsed;
             return true;
+        }
+
+        /// <summary>
+        /// Limit the final choice once, whether it came from the command line
+        /// or the retry prompt. Keep the notice out of normal sessions. (Issue #36)
+        /// </summary>
+        internal static int LimitHistorySize(int requested, out string notice)
+        {
+            if (requested > MaxHistorySize)
+            {
+                notice = "History size limited to " + MaxHistorySize + " results.";
+                return MaxHistorySize;
+            }
+
+            notice = null;
+            return requested;
         }
 
         /// <summary>

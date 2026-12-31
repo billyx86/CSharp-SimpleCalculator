@@ -263,6 +263,30 @@ namespace SimpleCalc.Tests
             Assert.Equal(0, size);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(10)]
+        [InlineData(1000)]
+        public void LimitHistorySize_WithinLimit_KeepsSizeWithoutNotice(int requested)
+        {
+            int size = CalculatorCore.LimitHistorySize(requested, out string notice);
+
+            Assert.Equal(requested, size);
+            Assert.Null(notice);
+        }
+
+        [Theory]
+        [InlineData(1001)]
+        [InlineData(1000000)]
+        [InlineData(int.MaxValue)]
+        public void LimitHistorySize_AboveLimit_CapsSizeWithNotice(int requested)
+        {
+            int size = CalculatorCore.LimitHistorySize(requested, out string notice);
+
+            Assert.Equal(1000, size);
+            Assert.Equal("History size limited to 1000 results.", notice);
+        }
+
         [Fact]
         public void TryParseHistoryArg_NoArgs_ReturnsDefaultHistorySize()
         {

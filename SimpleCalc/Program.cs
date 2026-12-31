@@ -88,6 +88,14 @@ namespace SimpleCalculator
                 }
             }
 
+            // Check the size before allocating the history array. (Issue #36)
+            string notice;
+            historySize = CalculatorCore.LimitHistorySize(historySize, out notice);
+            if (notice != null)
+            {
+                Console.WriteLine(notice);
+            }
+
             // A small ring buffer that remembers the last few results of a session
             // so the user can type "history" to see them again. The buffer itself
             // lives in CalculatorCore.cs so it can be unit-tested directly.

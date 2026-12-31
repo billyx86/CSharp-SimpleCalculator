@@ -59,7 +59,7 @@ Goodbye.
 
 | Option | Meaning |
 |--------|---------|
-| `--history <n>`, `--history=<n>` | Number of recent results to keep for `history` (positive integer; default `10`). On a missing or invalid value, the calculator prints a usage hint and re-prompts until a valid positive integer is entered (falling back to `10` if stdin reaches EOF). |
+| `--history <n>`, `--history=<n>` | Number of recent results to keep for `history` (positive integer, default `10`). Values above `1000` are limited to `1000` with a notice, including at the retry prompt. On a missing or invalid value, the calculator prints a usage hint and re-prompts until a valid positive integer is entered (falling back to `10` if stdin reaches EOF). |
 | `--help`, `-h` | Print the help block (prompts, operators, in-session commands, and CLI options) and exit without starting a session. |
 
 ## Input
@@ -118,7 +118,7 @@ Notes on edge cases:
 ## History
 
 Typing `history` (case-insensitive, like `exit`) where the operator is
-expected prints the results of the last ten calculations, oldest first, and
+expected prints recent results (ten by default), oldest first, and
 then continues the session:
 
 ```
@@ -148,8 +148,8 @@ Recent results (oldest first):
 ```
 
 Only successful, finite results are remembered — division/modulo by zero and
-overflowing or undefined results are not. When more than ten results exist,
-the oldest one drops off.
+overflowing or undefined results are not. When the selected history size is reached,
+each new result replaces the oldest one.
 
 Typing `clear` (case-insensitive, like `history`) where the operator is
 expected empties the remembered results and prints `History cleared.`:
@@ -241,6 +241,13 @@ invalid-input hint lists the `history`, `clear`, `ans` and `help` commands
 (#25, #33), and that `ans` reuses the last finite result while staying out of
 the way when there is nothing to reuse, after a non-finite result, and after
 `clear` (#26).
+
+To smoke-test the `--history` limit and notice after a Debug build, run
+the following from the repository root with PowerShell.
+
+```powershell
+./SimpleCalc.Tests/HistoryLimit.ps1
+```
 
 ## License
 
